@@ -1,11 +1,26 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import joblib
+import numpy as np
+
+# 1. DEFINE THE APP FIRST (This fixes the NameError)
+app = Flask(__name__)
+CORS(app)
+
+# 2. LOAD YOUR MODEL
+model = joblib.load('model.pkl')
+
+# 3. NOW DEFINE THE ROUTES
+@app.route('/')
+def home():
+    return {"status": "SafeMom API is Live"}
+
 @app.route('/predict', methods=['POST'])
 def predict():
     try:
-        # 1. Receive JSON data from the frontend
         data = request.get_json()
         
-        # 2. Extract the 6 features from the JSON
-        # Ensure these keys ('age', 'sbp', etc.) match your frontend input
+        # Order must match your training data!
         features = [
             float(data['Age']),
             float(data['SystolicBP']),
@@ -15,12 +30,9 @@ def predict():
             float(data['HeartRate'])
         ]
         
-        # 3. Reshape and predict
         final_features = [np.array(features)]
         prediction = model.predict(final_features)
         
-        # 4. Map the numerical result to a text label
-        # (Assuming 0: Low, 1: Mid, 2: High - adjust based on your Colab training)
         risk_map = {0: "Low Risk", 1: "Mid Risk", 2: "High Risk"}
         result = risk_map.get(int(prediction[0]), "Unknown")
         
@@ -28,3 +40,6 @@ def predict():
     
     except Exception as e:
         return jsonify({'error': str(e)}), 400
+
+if __name__ == '__main__':
+    app.run(debug=True)
